@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 import ru.nata.cashback.core.OcrCardText
 import ru.nata.cashback.core.OcrScreenshot
 
-class LocalOcr(private val context: Context) {
+class LocalOcr(private val context: Context, private val trace: ((String) -> Unit)? = null) {
     fun recognize(uri: Uri): String = recognizeScreenshot(uri).text
 
     fun recognizeScreenshot(uri: Uri): OcrScreenshot {
@@ -75,22 +75,49 @@ class LocalOcr(private val context: Context) {
                 "Выбрано $value"
             }.orEmpty()
             val cards = OcrCardRegions.find(bitmap).map { rect ->
-                tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
-                tess.setRectangle(rect.left, rect.top, rect.width(), (rect.height() * .55f).roundToInt())
-                var headline = tess.utF8Text.orEmpty()
-                // Retry mixed-script Cyrillic titles with the Russian model, not a merchant dictionary.
-                val withoutDecorations = headline.replace(Regex("[®©™].*"), "").lines().filterNot { it.contains("%") }.joinToString(" ")
-                if (Regex("[А-Яа-яЁё]").containsMatchIn(withoutDecorations) && Regex("\\b[ABCEHKMOPTXYU]{2,}\\b").containsMatchIn(withoutDecorations)) {
-                    val rus = russian ?: TessBaseAPI().also {
-                        russian = it
-                        check(it.init(root.absolutePath, "rus")) { "Не удалось открыть русскую модель OCR" }
-                        it.setImage(bitmap)
-                    }
-                    rus.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
-                    rus.setRectangle(rect.left, rect.top, rect.width(), (rect.height() * .55f).roundToInt())
-                    val alternative = rus.utF8Text.orEmpty()
-                    if (Regex("[А-Яа-яЁё]").containsMatchIn(alternative)) headline = alternative
+                val ratePattern = Regex("(?iu)(до\\s*)?(\\d+(?:[.,]\\d+)?)\\s*%")
+                val inCard = positioned.rows.map { row -> row.filter { (_, box) -> rect.contains(box.centerX(), box.centerY()) } }
+                val rateRow = inCard.firstOrNull { row -> row.any { (text, box) ->
+                    ratePattern.containsMatchIn(text) && box.top < rect.top + rect.height() * .3f && box.left < rect.left + rect.width() * .55f
+                } }
+                val anchor = rateRow?.firstOrNull { (text, _) -> ratePattern.containsMatchIn(text) }?.second
+                val rateText = if (rateRow != null) rateRow.sortedBy { it.second.left }.joinToString(" ") { it.first } else {
+                    tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
+                    tess.setRectangle(rect.left, rect.top, (rect.width() * .55f).roundToInt(), (rect.height() * .27f).roundToInt())
+                    tess.utF8Text.orEmpty()
                 }
+                val percentage = ratePattern.find(rateText)?.value.orEmpty()
+                // The title starts BELOW the percentage/checkbox row. Never OCR the two rows as one block.
+                val inset = (rect.width() * .06f).roundToInt()
+                val titleTop = (anchor?.bottom?.plus(maxOf(1, (rect.height() * .02f).roundToInt()))
+                    ?: (rect.top + rect.height() * .27f).roundToInt()).coerceAtLeast(rect.top)
+                val titleRect = android.graphics.Rect(rect.left + inset, titleTop,
+                    if (rect.width() > bitmap.width * .7f) (rect.left + rect.width() * .62f).roundToInt() else rect.right - inset,
+                    maxOf(titleTop + 1, (rect.top + rect.height() * .46f).roundToInt()).coerceAtMost(rect.bottom))
+                val titleRows = inCard.map { row -> row.filter { (text, box) ->
+                    titleRect.contains(box.centerX(), box.centerY()) && text.any { it.isLetter() }
+                } }.filter { it.isNotEmpty() }
+                val spatialTitle = titleRows.joinToString(" ") { row -> row.sortedBy { it.second.left }.joinToString(" ") { it.first } }
+                val spatialConfidence = titleRows.flatten().map { it.third }.average().takeUnless { it.isNaN() }?.toFloat() ?: 0f
+                fun readTitle(api: TessBaseAPI): Pair<String, Float> {
+                    api.pageSegMode = if (titleRows.size > 1) TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK else TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
+                    api.setRectangle(titleRect)
+                    val value = api.utF8Text.orEmpty().trim()
+                    return value to api.meanConfidence().toFloat()
+                }
+                val combined = readTitle(tess)
+                val rus = russian ?: TessBaseAPI().also {
+                    russian = it
+                    check(it.init(root.absolutePath, "rus")) { "Не удалось открыть русскую модель OCR" }
+                    it.setImage(bitmap)
+                }
+                val localized = readTitle(rus)
+                val candidates = listOf(spatialTitle to spatialConfidence, combined, localized)
+                    .map { (value, confidence) -> value.replace(Regex("[®©™].*"), "").trim().trimEnd('.') to confidence }
+                    .filter { (value, _) -> value.count { it.isLetter() } >= 2 }
+                val title = candidates.maxByOrNull { it.second }?.first.orEmpty()
+                trace?.invoke("candidates=$candidates selected=$title")
+                val headline = "$percentage\n$title"
                 val detail = positioned.rows.joinToString("\n") { row ->
                     row.filter { (_, box) -> rect.contains(box.centerX(), box.centerY()) }
                         .sortedBy { it.second.left }.joinToString(" ") { it.first }
@@ -102,10 +129,10 @@ class LocalOcr(private val context: Context) {
     }
     /** Join words by their baseline, including counters split across opposite screen edges. */
     private data class SpatialText(val text: String, val counter: android.graphics.Rect?,
-        val rows: List<List<Pair<String, android.graphics.Rect>>> = emptyList())
+        val rows: List<List<Triple<String, android.graphics.Rect, Float>>> = emptyList())
 
     private fun spatialLines(tess: TessBaseAPI, width: Int, height: Int): SpatialText {
-        data class Word(val text: String, val box: android.graphics.Rect)
+        data class Word(val text: String, val box: android.graphics.Rect, val confidence: Float)
         val iterator = tess.resultIterator ?: return SpatialText("", null)
         val words = mutableListOf<Word>()
         try {
@@ -113,7 +140,7 @@ class LocalOcr(private val context: Context) {
             do {
                 val text = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD)?.trim().orEmpty()
                 val box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_WORD)
-                if (text.isNotBlank() && box != null) words += Word(text, box)
+                if (text.isNotBlank() && box != null) words += Word(text, box, iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD))
             } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_WORD))
         } finally { iterator.delete() }
         val rows = mutableListOf<MutableList<Word>>()
@@ -127,6 +154,6 @@ class LocalOcr(private val context: Context) {
         val counter = label?.let { box -> android.graphics.Rect(maxOf(box.right, width / 2),
             (box.top - box.height() / 2).coerceAtLeast(0), width,
             (box.bottom + box.height() / 2).coerceAtMost(height)) }.takeIf { it == null || it.width() > 0 }
-        return SpatialText(rows.joinToString("\n") { row -> row.sortedBy { it.box.left }.joinToString(" ") { it.text } }, counter, rows.map { row -> row.map { it.text to it.box } })
+        return SpatialText(rows.joinToString("\n") { row -> row.sortedBy { it.box.left }.joinToString(" ") { it.text } }, counter, rows.map { row -> row.map { Triple(it.text, it.box, it.confidence) } })
     }
 }

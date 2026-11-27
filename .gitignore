@@ -15,3 +15,5 @@ outputs/
 *.db
 *.db-shm
 *.db-wal
+# Private full-resolution screenshot used only for local/device OCR regression.
+app/src/androidTest/assets/ocr/alfa-grid-full.jpg
