@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="top"
+    android:paddingTop="2dp" android:paddingBottom="2dp" android:paddingStart="2dp" android:paddingEnd="2dp"
+    >
+    <ImageView android:id="@+id/widget_row_icon" android:layout_width="18dp" android:layout_height="18dp"
+        android:layout_marginTop="1dp" android:layout_marginEnd="6dp" android:scaleType="fitCenter"
+        android:src="@drawable/category_tag" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/widget_row_text" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#17251E"
+        android:includeFontPadding="false" android:lineSpacingExtra="0dp" android:lineSpacingMultiplier="1.0"
+        android:gravity="start" android:breakStrategy="simple" />
+</LinearLayout>

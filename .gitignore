@@ -1,0 +1,17 @@
+.gradle/
+.gradle-home/
+.tooling/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+.DS_Store
+outputs/
+.codex-attachments/
+*.apk
+*.aab
+*.db
+*.db-shm
+*.db-wal

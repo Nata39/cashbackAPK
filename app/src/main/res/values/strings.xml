@@ -1,0 +1,6 @@
+<resources>
+    <string name="widget_title">Кэшбэк на месяц</string>
+    <string name="widget_description">Все активные категории текущего месяца. Компактный список с прокруткой, можно растянуть на весь главный экран.</string>
+    <string name="widget_refresh">Обновить список</string>
+    <string name="widget_empty">Кэшбэк на этот месяц ещё не выбран. Нажмите, чтобы открыть приложение.</string>
+</resources>
