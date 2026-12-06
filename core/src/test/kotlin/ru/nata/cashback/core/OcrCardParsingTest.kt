@@ -3,6 +3,31 @@ package ru.nata.cashback.core
 import kotlin.test.*
 
 class OcrCardParsingTest {
+    @Test fun `discount cards do not become cashback through fallback parsing`() {
+        val state = Defaults.create()
+        val bank = state.banks.first().id
+        listOf("-100% Еда и Деливери", "−100% Еда и Деливери", "3% Скидка за покупки на WB").forEach {
+            assertTrue(OcrParser.parse(it, bank, "2026-12", state).isEmpty())
+        }
+        val screenshot = OcrScreenshot("100% Еда и Деливери", listOf(
+            OcrCardText("100%\nЕда и Деливери", "Скидка на доставку")))
+        assertTrue(OcrParser.parse(screenshot, bank, "2026-12", state).isEmpty())
+    }
+
+    @Test fun `wrapped names preserve scope and unknown synonyms remain unresolved`() {
+        val state = Defaults.create()
+        val bank = state.banks.single { it.name == "Т-Банк" }.id
+        val row = OcrParser.parse(OcrScreenshot("", listOf(OcrCardText("5%\nСупермаркеты\nв Городе", ""))), bank, "2026-12", state).single()
+        assertEquals("Супермаркеты в Городе", row.name)
+        assertEquals("Вкусвилл.Тинькофф", state.categories.single { it.id == row.categoryIds.single() }.name)
+        val unmatched = OcrParser.parse("Яндекс Лавка 7%", bank, "2026-12", state).single()
+        assertTrue(unmatched.categoryIds.isEmpty())
+        assertFalse(unmatched.coverageConfirmed)
+        val saved = Operations.resolveReviewCategories(state, listOf(unmatched)).first
+        assertTrue(saved.categories.any { it.name == "Яндекс Лавка" })
+        assertEquals(state.mappings, saved.mappings) // No new synonym without approval.
+    }
+
     @Test fun `separate cards pair each rate with its own title and ignore screen status`() {
         val state = Defaults.create()
         val screenshot = OcrScreenshot("19:25 86%\nВыберите категории\nВыбрано 0 из 3", listOf(

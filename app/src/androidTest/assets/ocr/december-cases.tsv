@@ -1,0 +1,60 @@
+# fixture	bank	limit	title	percent
+sber-draft	Сбер		Салоны красоты	5
+sber-draft	Сбер		Фастфуд	7
+sber-draft	Сбер		Супермаркеты	2
+sber-draft	Сбер		На все покупки	1
+sber-draft	Сбер		Аптеки	3
+sber-draft	Сбер		Хобби и развлечения	7
+sber-draft	Сбер		Парфюмерия и косметика	5
+sber-draft	Сбер		Товары для дома	4
+sber-draft	Сбер		Одежда и обувь	3
+sber-draft	Сбер		Кино и театр	5
+sber-draft	Сбер		Такси	7
+sber-draft	Сбер		Связь, Интернет и ТВ	5
+tbank-draft	Т-Банк	4	Все покупки	1
+tbank-draft	Т-Банк	4	Авиабилеты в Т-Банк Путешествиях	8
+tbank-draft	Т-Банк	4	Топливо в Городе	17
+tbank-draft	Т-Банк	4	Супермаркеты в Городе	5
+tbank-draft	Т-Банк	4	Шопинг в Городе	7
+tbank-draft	Т-Банк	4	Аптеки	5
+tbank-draft	Т-Банк	4	Ж/д билеты	5
+tbank-draft	Т-Банк	4	Развлечения	5
+yandex-draft	Яндекс	5	Все покупки	1
+yandex-draft	Яндекс	5	Супермаркеты	3
+yandex-draft	Яндекс	5	Одежда и обувь	5
+yandex-draft	Яндекс	5	Яндекс Лавка	7
+yandex-draft	Яндекс	5	Яндекс Заправки	10
+yandex-draft	Яндекс	5	Городской транспорт	10
+yandex-draft	Яндекс	5	Книги	10
+yandex-draft	Яндекс	5	Свои Плюсы в S7	100
+yandex-draft	Яндекс	5	Кинопоиск	10
+yandex-draft	Яндекс	5	ОСАГО	100
+vtb-draft	ВТБ	3	Wildberries	2
+vtb-draft	ВТБ	3	Магнит в ВТБ Онлайн	20
+vtb-draft	ВТБ	3	Супермаркеты	2.5
+vtb-draft	ВТБ	3	Авито Путешествия	10
+vtb-draft	ВТБ	3	FIT SERVICE	10
+vtb-draft	ВТБ	3	ВТБ Афиша	10
+vtb-draft	ВТБ	3	Искусство	15
+vtb-draft	ВТБ	3	МЕДСИ	10
+vtb-draft	ВТБ	3	Дикси Доставка	15
+ozon-draft	Озон	4	Все покупки	1
+ozon-draft	Озон	4	Авиабилеты	5
+ozon-draft	Озон	4	Выставки и музеи	5
+ozon-draft	Озон	4	Дикси Доставка	15
+ozon-draft	Озон	4	Дом и ремонт	5
+ozon-draft	Озон	4	Искусство	25
+ozon-draft	Озон	4	МЕДСИ	10
+ozon-draft	Озон	4	Развлечения	5
+ozon-draft	Озон	4	Рестораны	5
+ozon-draft	Озон	4	СберЗдоровье Анализы	30
+ozon-draft	Озон	4	Такси	5
+ozon-draft	Озон	4	Туту Отели	20
+yandex-active	Яндекс		Яндекс Заправки	10
+yandex-active	Яндекс		Яндекс Лавка	7
+yandex-active	Яндекс		Городской транспорт	10
+yandex-active	Яндекс		Книги	10
+tbank-active	Т-Банк		Супермаркеты в Городе	5
+tbank-active	Т-Банк		Аптеки	5
+tbank-active	Т-Банк		Ж/д билеты	5
+tbank-active	Т-Банк		Развлечения	5

@@ -8,6 +8,8 @@ object OcrParser {
         val flat = text.lowercase().replace(Regex("\\s+"), " ")
         val patterns = listOf(
             "(?:выберите|выбрать|выбирайте|доступно для выбора)\\s+(?:до\\s+)?(\\d{1,2})(?!\\d)\\s+категор",
+            "выберите\\s+(\\d{1,2})\\s+из\\s+\\d+\\s+категор",
+            "какие\\s+(\\d{1,2})\\s+категор[\\p{L}]*\\s+выбираете",
             "выбрано\\s*:?\\s*(?:\\d+\\s*)?(?:из|/)\\s*(\\d{1,2})(?!\\d)",
             "лимит(?:\\s+(?:мест|категорий))?\\s*[:—-]?\\s*(\\d{1,2})(?!\\d)",
             "(?<!\\d)(\\d{1,2})(?!\\d)\\s+категори[йияю]+\\s+на выбор",
@@ -21,14 +23,18 @@ object OcrParser {
 
     fun parse(screenshot: OcrScreenshot, bankId: String, target: String, state: State): List<Offer> {
         val cards = screenshot.cards.mapNotNull { card -> parseCard(card, bankId, target, state) }
-        return if (cards.isNotEmpty()) cards.distinctBy { it.fingerprint() } else parse(screenshot.text, bankId, target, state)
+        return if (screenshot.cards.isNotEmpty()) cards.distinctBy { it.fingerprint() } else parse(screenshot.text, bankId, target, state)
     }
+
+    private fun isDiscount(value: String): Boolean = Regex("(?imu)^\\s*(?:[−–-]?\\s*\\d+(?:[.,]\\d+)?\\s*%\\s*)?скидк|скидка на доставку").containsMatchIn(value)
 
     private fun parseCard(card: OcrCardText, bankId: String, target: String, state: State): Offer? {
         val lines = card.headline.lines().map { it.replace(Regex("[®©™].*"), "").trim() }.filter { it.isNotBlank() }
         val index = lines.indexOfFirst { rate.containsMatchIn(it) }
         if (index < 0) return null
         val match = rate.find(lines[index])!!
+        if (lines[index].take(match.range.first).trimEnd().lastOrNull() in listOf('-', '−', '–') ||
+            isDiscount(card.detail)) return null
         val remainder = lines[index].replaceRange(match.range, "").trim(' ', '-', '—', ':', '|')
         val candidates = (listOf(remainder) + lines.drop(index + 1)).dropWhile { !meaningfulName(it) }
         val title = candidates.takeWhile { meaningfulName(it) &&
@@ -37,7 +43,8 @@ object OcrParser {
         if (!meaningfulName(title)) return null
         val full = card.detail
         val conditions = full.lines().map { it.replace(Regex("[®©™].*"), "").trim() }.filter {
-            Regex("(?iu)на покупки|от \\d|дополняет|альфа[- ]?смарт|premium|подписк|при оплате").containsMatchIn(it)
+            Regex("(?iu)на покупки|от \\d|дополняет|альфа[- ]?смарт|premium|подписк|при оплате|оплата |покупки |билет|к[эе]шб[эе]к до|кроме |сайт|клиник").containsMatchIn(it) &&
+                !rate.containsMatchIn(it)
         }.joinToString("\n")
         val rows = parse("$title ${match.value}", bankId, target, state)
         return rows.singleOrNull()?.let { offer -> offer.copy(
@@ -52,6 +59,7 @@ object OcrParser {
         val rows = mutableListOf<Offer>()
         lines.forEachIndexed { i, line ->
             val match = rate.find(line) ?: return@forEachIndexed
+            if (line.take(match.range.first).trimEnd().lastOrNull() in listOf('-', '−', '–') || isDiscount(line)) return@forEachIndexed
             val locked = Regex("(?iu)🔒|🔐|заблокирован[\\p{L}]*|недоступн[\\p{L}]*|замок").containsMatchIn(line)
             var name = line.replaceRange(match.range, "").replace(Regex("(?iu)🔒|🔐|заблокирован[\\p{L}]*|недоступн[\\p{L}]*|замок"), "").trim(' ', '—', '–', '-', ':')
             if (locked && name.isBlank()) return@forEachIndexed

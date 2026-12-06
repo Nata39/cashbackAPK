@@ -47,6 +47,10 @@ import ru.nata.cashback.core.State
                         if (names.isNotEmpty()) { CategorySymbol(names.singleOrNull().orEmpty(), Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
                         Text(names.joinToString("; ").ifBlank { if (screenshotActivation || autoCategoryNames) "Категория: ${offer.name.ifBlank { "введите название" }}" else "Выбрать мою категорию" })
                     }
+                    if (autoCategoryNames && offer.categoryIds.isEmpty() && offer.name.isNotBlank()) {
+                        Text("Синоним не найден. При сохранении будет отдельная категория «${offer.name}».",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
                     Row(Modifier.fillMaxWidth().clickable {
                         onChange(offer.id) { it.copy(availability = if (locked) Availability.AVAILABLE else Availability.BLOCKED) }
                     }, verticalAlignment = Alignment.CenterVertically) {

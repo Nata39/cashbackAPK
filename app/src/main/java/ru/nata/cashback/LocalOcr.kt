@@ -57,6 +57,14 @@ class LocalOcr(private val context: Context, private val trace: ((String) -> Uni
         var russian: TessBaseAPI? = null
         try {
             check(tess.init(root.absolutePath, "rus+eng")) { "Локальное распознавание недоступно. Используйте ручной ввод." }
+            if (DarkListOcr.isDark(bitmap)) {
+                val rus = TessBaseAPI().also {
+                    russian = it
+                    check(it.init(root.absolutePath, "rus")) { "Не удалось открыть русскую модель OCR" }
+                }
+                val list = DarkListOcr.read(bitmap, root.absolutePath, tess, rus, trace)
+                return OcrScreenshot(list.text, list.cards)
+            }
             tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
             tess.setImage(bitmap)
             val raw = tess.utF8Text.orEmpty()
@@ -124,7 +132,8 @@ class LocalOcr(private val context: Context, private val trace: ((String) -> Uni
                 }
                 OcrCardText(headline, detail)
             }
-            return OcrScreenshot(positioned.text + "\n" + raw + "\n" + counter, cards)
+            // These are alternative OCR readings, not separate offers. Never concatenate them.
+            return OcrScreenshot(positioned.text.ifBlank { raw } + "\n" + counter, cards)
         } finally { russian?.recycle(); tess.recycle(); bitmap.recycle() }
     }
     /** Join words by their baseline, including counters split across opposite screen edges. */
