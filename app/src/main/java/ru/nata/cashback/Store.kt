@@ -32,7 +32,7 @@ class Store(val db: CashbackDb, private val onActiveChanged: () -> Unit = {}) {
             val stored = db.stateDao().read()
             // Presence of this record, not dictionary size, controls one-time defaults.
             val state = stored?.let { stateJson.decodeFromString<State>(it.json).validate() } ?: Defaults.create()
-            val next = transform(state).validate()
+            val next = transform(ApprovedSynonyms.install(state)).validate()
             db.stateDao().write(StateRecord(json = stateJson.encodeToString(next)))
             next to (next.active != state.active)
         }
@@ -41,6 +41,6 @@ class Store(val db: CashbackDb, private val onActiveChanged: () -> Unit = {}) {
     }
     suspend fun import(csv: String): State {
         val parsed = withContext(Dispatchers.Default) { Operations.cleanup(Backup.parse(csv), LocalDate.now()).validate() }
-        return update { parsed }
+        return update { ApprovedSynonyms.install(parsed) }
     }
 }

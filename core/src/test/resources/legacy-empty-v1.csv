@@ -1,0 +1,3 @@
+﻿"type","id","bank_id","month","name","percent","data"
+"meta","1","","","","","{""schema"":1,""initialized"":true,""banks"":[],""categories"":[],""mappings"":[],""offers"":[],""months"":[],""active"":[],""context"":{""bankId"":null,""month"":null,""resultMode"":false}}"
+"sha256","034b8ea0fe55dff849d037f8f8717accb707b08ec48300e4a9009989634d52f0","","","","",""

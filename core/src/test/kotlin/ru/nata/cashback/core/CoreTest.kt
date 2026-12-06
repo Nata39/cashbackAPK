@@ -14,9 +14,10 @@ class CoreTest {
         months = listOf(MonthBank("a", target, 1), MonthBank("b", target, 1)))
     private fun offer(id: String, bank: String, cats: List<String>, p: String, name: String = id) = Offer(id = id, bankId = bank, month = target, name = name,
         categoryIds = cats, percent = rate(p), coverageConfirmed = true, availability = Availability.AVAILABLE)
-    @Test fun `defaults preserve exactly the original 46 category names and order banks`() {
+    @Test fun `defaults preserve original categories and append approved service categories`() {
         val s = Defaults.create()
-        assertEquals(46, s.categories.size); assertEquals(8, s.banks.size); assertTrue(s.offers.isEmpty()); assertTrue(s.active.isEmpty())
+        assertEquals(Defaults.categoryNames, s.categories.take(46).map { it.name })
+        assertEquals(63, s.categories.size); assertEquals(8, s.banks.size); assertTrue(s.offers.isEmpty()); assertTrue(s.active.isEmpty())
         assertEquals(listOf("Райф", "МКБ", "Альфа", "ВТБ", "Озон", "Сбер", "Т-Банк", "Яндекс"), s.orderedBanks().map { it.name })
     }
     @Test fun `decimal percent accepts separators without rounding and rejects invalid input`() {

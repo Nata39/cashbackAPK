@@ -1,0 +1,2 @@
+# Preserve the exact CRLF bytes of the synthetic legacy backup regression fixture.
+core/src/test/resources/legacy-empty-v1.csv -text whitespace=cr-at-eol

@@ -20,11 +20,11 @@ class OcrCardParsingTest {
         val row = OcrParser.parse(OcrScreenshot("", listOf(OcrCardText("5%\nСупермаркеты\nв Городе", ""))), bank, "2026-12", state).single()
         assertEquals("Супермаркеты в Городе", row.name)
         assertEquals("Вкусвилл.Тинькофф", state.categories.single { it.id == row.categoryIds.single() }.name)
-        val unmatched = OcrParser.parse("Яндекс Лавка 7%", bank, "2026-12", state).single()
+        val unmatched = OcrParser.parse("Неизвестный сервис 7%", bank, "2026-12", state).single()
         assertTrue(unmatched.categoryIds.isEmpty())
         assertFalse(unmatched.coverageConfirmed)
         val saved = Operations.resolveReviewCategories(state, listOf(unmatched)).first
-        assertTrue(saved.categories.any { it.name == "Яндекс Лавка" })
+        assertTrue(saved.categories.any { it.name == "Неизвестный сервис" })
         assertEquals(state.mappings, saved.mappings) // No new synonym without approval.
     }
 
@@ -40,7 +40,8 @@ class OcrCardParsingTest {
         assertEquals(listOf("4", "30", "7"), rows.map { it.percent?.value })
         assertTrue(rows.last().requiresSubscription)
         assertTrue(rows.first().conditions.contains("1000"))
-        assertTrue(rows.all { it.categoryIds.isEmpty() }) // Merchant offers must not become unrestricted supermarket rates.
+        assertTrue(rows.filter { it.name != "Дикси Доставка" }.all { it.categoryIds.isEmpty() })
+        assertEquals(listOf("Дикси Доставка"), rows[1].categoryIds.map { id -> state.categories.single { it.id == id }.name })
         assertEquals(3, OcrParser.selectionLimit(screenshot.text))
     }
 

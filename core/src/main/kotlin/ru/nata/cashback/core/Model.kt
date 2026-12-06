@@ -7,6 +7,8 @@ import java.time.YearMonth
 import java.util.Locale
 import java.util.UUID
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 fun newId(): String = UUID.randomUUID().toString()
@@ -77,12 +79,15 @@ data class Percent(val value: String) {
     fun fingerprint(): String = listOf(normalized(name), percent.value, conditions.trim(), validFrom, validTo).joinToString("\u001f")
 }
 @Serializable data class InputContext(val bankId: String? = null, val month: String? = null, val resultMode: Boolean = false)
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable data class State(
     val schema: Int = 1, val initialized: Boolean = true,
     val banks: List<Bank> = emptyList(), val categories: List<Category> = emptyList(),
     val mappings: List<Mapping> = emptyList(), val offers: List<Offer> = emptyList(),
     val months: List<MonthBank> = emptyList(), val active: List<Active> = emptyList(),
     val context: InputContext = InputContext(),
+    // Omit zero to preserve the canonical JSON/CSV representation of pre-dictionary backups.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dictionaryRevision: Int = 0,
 ) {
     fun activeIn(target: String, bankId: String? = null): List<Active> = active.filter {
         it.month == target && (bankId == null || it.bankId == bankId) && it.validIn(target)
@@ -91,6 +96,7 @@ data class Percent(val value: String) {
     fun withConfig(value: MonthBank): State = copy(months = months.filterNot { it.bankId == value.bankId && it.month == value.month } + value)
     fun validate(): State {
         require(schema == 1 && initialized) { "Неподдерживаемая версия данных" }
+        require(dictionaryRevision >= 0) { "Некорректная версия словаря" }
         fun unique(ids: List<String>) { require(ids.all { it.isNotBlank() } && ids.toSet().size == ids.size) { "Повторяющиеся идентификаторы" } }
         unique(banks.map { it.id }); unique(categories.map { it.id }); unique(offers.map { it.id }); unique(active.map { it.id })
         listOf(banks.map { it.name }, categories.map { it.name }).forEach { names ->

@@ -65,7 +65,7 @@ class RealScreenshotOcrTest {
             assertTrue(saved.active.isEmpty())
             assertEquals(saved, Backup.parse(Backup.export(saved)))
             assertTrue(diagnostic, rows.single { it.name == "Техника" }.requiresSubscription)
-            assertEquals(diagnostic, listOf("Аптеки"), rows.filter { it.categoryIds.isNotEmpty() }.map { it.name })
+            assertEquals(diagnostic, listOf("Дикси Доставка", "Аптеки"), rows.filter { it.categoryIds.isNotEmpty() }.map { it.name })
         } finally { fixture.delete() }
     }
 }

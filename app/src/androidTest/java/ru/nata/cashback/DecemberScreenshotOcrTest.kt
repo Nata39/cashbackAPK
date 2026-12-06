@@ -11,13 +11,14 @@ import java.io.File
 
 /** Same OCR → parser → review → save path as draft screenshot import; no access to the user's DB. */
 class DecemberScreenshotOcrTest {
-    private data class Case(val asset: String, val bank: String, val limit: Int?, val expected: List<Pair<String, String>>)
+    private data class Case(val asset: String, val bank: String, val limit: Int?, val expected: List<Pair<String, String>>,
+        val categories: List<List<String>>)
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private fun cases(): List<Case> = instrumentation.context.assets.open("ocr/december-cases.tsv")
         .bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith('#') }.map { it.split('\t') }.toList()
                 .groupBy { it[0] }.map { (name, rows) ->
-                    Case(name, rows.first()[1], rows.first()[2].toIntOrNull(), rows.map { it[3] to it[4] })
+                    Case(name, rows.first()[1], rows.first()[2].toIntOrNull(), rows.map { it[3] to it[4] }, rows.map { it[5].split('|') })
                 }
         }
 
@@ -34,9 +35,12 @@ class DecemberScreenshotOcrTest {
         val base = Defaults.create()
         val (screenshot, rows) = recognize(case, base)
         assertEquals(name, case.expected, rows.map { it.name to it.percent?.value })
+        assertEquals(name, case.categories, rows.map { row -> row.categoryIds.map { id -> base.categories.single { it.id == id }.name } })
+        assertTrue(name, rows.all { it.coverageConfirmed })
         assertEquals(name, case.limit, OcrParser.selectionLimit(screenshot.text))
         assertEquals(name, rows.size, rows.map { normalized(it.name) }.distinct().size)
         val (prepared, review) = Operations.resolveReviewCategories(base, rows)
+        assertEquals(name, base.categories, prepared.categories) // All approved names reuse dictionary categories.
         val saved = Operations.saveReview(prepared, review, case.limit).first
         val repeated = Operations.saveReview(saved, review, case.limit).first
         assertEquals(name, rows.size, repeated.offers.size)

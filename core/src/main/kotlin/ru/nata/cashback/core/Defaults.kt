@@ -15,11 +15,11 @@ object Defaults {
         val banks = bankNames.map { Bank(name = it) }; val categories = categoryNames.map { Category(name = it) }
         fun mapping(source: String, target: String, bank: String? = null) = Mapping(source,
             listOf(categories.single { it.name == target }.id), bank?.let { name -> banks.single { it.name == name }.id })
-        return State(banks = banks, categories = categories, mappings = listOf(
+        return ApprovedSynonyms.install(State(banks = banks, categories = categories, mappings = listOf(
             mapping("Все покупки", "Все остальное"), mapping("Все остальные покупки", "Все остальное"),
             mapping("Яндекс.Такси", "Такси"), mapping("Яндекс.Лавка", "Лавка"),
             mapping("Супермаркеты в Городе", "Вкусвилл.Тинькофф", "Т-Банк"),
-        )).validate()
+        ))).validate()
     }
 }
 
